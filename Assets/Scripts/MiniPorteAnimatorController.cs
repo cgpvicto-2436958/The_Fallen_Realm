@@ -1,46 +1,63 @@
+
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class MiniPorteAnimatorController : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [Header("References")]
     [SerializeField] private Animator animator;
-
     [SerializeField] private ControllerInterface controllerInterface;
+    [SerializeField] private InputActionAsset inputActionsMaison;
 
-    void Start()
+    private InputActionMap joueur;
+    private InputAction interagirAction;
+
+    private bool joueurProche;
+    private bool porteOuverte;
+
+    private void Awake()
     {
-        
+        joueur = inputActionsMaison.FindActionMap("Joueur");
+        interagirAction = joueur.FindAction("Interagir");
     }
 
-    // Update is called once per frame
-    void Update()
+    private void OnEnable()
     {
-        
+        joueur.Enable();
+    }
+
+    private void OnDisable()
+    {
+        joueur.Disable();
+    }
+
+    private void Update()
+    {
+        if (!joueurProche)
+            return;
+
+        if (interagirAction.WasPressedThisFrame())
+        {
+            porteOuverte = !porteOuverte;
+            animator.SetBool("ouvert", porteOuverte);
+        }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if(other.CompareTag("Joueur"))
+        if (other.CompareTag("Joueur"))
         {
+            joueurProche = true;
             controllerInterface.PorteTipsTexte();
         }
     }
 
     private void OnTriggerExit(Collider other)
     {
-        if (other.CompareTag("Joueur")) 
-        { 
+        if (other.CompareTag("Joueur"))
+        {
+            joueurProche = false;
             controllerInterface.ResetTipsTexte();
         }
-    }
-
-    private void Ouvrir() 
-    {
-        animator.SetBool("ouvert", true);
-    }
-
-    private void Fermer() 
-    {
-        animator.SetBool("ouvert", false);
     }
 }
