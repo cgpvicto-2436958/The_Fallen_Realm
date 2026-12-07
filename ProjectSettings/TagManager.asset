@@ -6,6 +6,12 @@ TagManager:
   tags:
   - CinemachineTarget
   - Joueur
+  - tipBouger
+  - Porte
+  - tipSaut
+  - tipAccroupir
+  - GrandePorte
+  - MiniPorte
   layers:
   - Default
   - TransparentFX

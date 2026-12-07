@@ -16,9 +16,9 @@ public class ControllerInterface : MonoBehaviour
         
     }
 
-    public void PorteTipsTexte() 
+    public void ChangerTipsTexte(string texte) 
     {
-        tipsTexte.text = "Appuyer sur e pour ouvrir ou fermer une porte";
+        tipsTexte.text = texte;
     }
 
     public void ResetTipsTexte()
