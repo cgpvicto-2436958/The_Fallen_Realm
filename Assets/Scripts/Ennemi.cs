@@ -6,7 +6,6 @@ public class Ennemi : MonoBehaviour
     [SerializeField] private int degats;
     [SerializeField] private float vitesse;
     [SerializeField] private Transform joueur;
-    //[SerializeField] private EnnemiAnimatorController controllerAnim;
     private Rigidbody rb;
     private int pv;
     private bool vivant;
@@ -16,7 +15,6 @@ public class Ennemi : MonoBehaviour
         vivant = false;
     }
 
-    // Update is called once per frame
     void Update()
     {
         Avancer();
@@ -26,7 +24,6 @@ public class Ennemi : MonoBehaviour
     {
         if (pv <= 0) 
         {
-            //controllerAnim.mourir
             vivant = false;
         }
         pv -= degatsRecus;

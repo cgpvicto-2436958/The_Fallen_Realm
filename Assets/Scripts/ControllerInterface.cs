@@ -1,22 +1,35 @@
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 
 public class ControllerInterface : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI tipsTexte;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    [SerializeField] private TextMeshProUGUI nomBoss;
+    [SerializeField] private Image remplissageJoueur;
+    [SerializeField] private Image remplissageBoss;
+
+    [SerializeField] private GameObject ecranMort;
+
+    [SerializeField] private GameObject barreJoueur;
+
+    [SerializeField] private GameObject menuPause;
+
     void Start()
     {
-        
+        if (ecranMort != null)
+            ecranMort.SetActive(false);
+
+        if (menuPause != null)
+            menuPause.SetActive(false);
     }
 
-    // Update is called once per frame
     void Update()
     {
-        
+
     }
 
-    public void ChangerTipsTexte(string texte) 
+    public void ChangerTipsTexte(string texte)
     {
         tipsTexte.text = texte;
     }
@@ -24,5 +37,55 @@ public class ControllerInterface : MonoBehaviour
     public void ResetTipsTexte()
     {
         tipsTexte.text = "";
+    }
+
+    public void ChangerNomBoss(string texte)
+    {
+        nomBoss.text = texte;
+    }
+
+    public void ResetNomBoss()
+    {
+        nomBoss.text = "";
+    }
+
+    public void ChangerRemplissageJoueur(float ratio)
+    {
+        remplissageJoueur.fillAmount = Mathf.Clamp01(ratio);
+    }
+
+    public void ChangerRemplissageBoss(float ratio)
+    {
+        remplissageBoss.fillAmount = Mathf.Clamp01(ratio);
+    }
+
+    public void AfficherEcranMort()
+    {
+        if (ecranMort != null)
+            ecranMort.SetActive(true);
+
+        if (barreJoueur != null)
+            barreJoueur.SetActive(false);
+    }
+
+    public void CacherEcranMort()
+    {
+        if (ecranMort != null)
+            ecranMort.SetActive(false);
+
+        if (barreJoueur != null)
+            barreJoueur.SetActive(true);
+    }
+
+    public void AfficherMenuPause()
+    {
+        if (menuPause != null)
+            menuPause.SetActive(true);
+    }
+
+    public void CacherMenuPause()
+    {
+        if (menuPause != null)
+            menuPause.SetActive(false);
     }
 }

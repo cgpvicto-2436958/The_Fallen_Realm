@@ -12,6 +12,9 @@ TagManager:
   - tipAccroupir
   - GrandePorte
   - MiniPorte
+  - Barre de boss
+  - Attaque
+  - Zone Boss
   layers:
   - Default
   - TransparentFX

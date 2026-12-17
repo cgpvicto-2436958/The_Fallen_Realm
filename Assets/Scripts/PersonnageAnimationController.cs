@@ -17,15 +17,22 @@ public class PersonnageAnimatorController : MonoBehaviour
     [Tooltip("Si le combo est lancé mais que l'Animator n'entre jamais dans une attaque, on le réinitialise après ce délai (en secondes)")]
     [SerializeField] private float delaiSecurite = 0.5f;
 
+    [Tooltip("À quel moment (0 à 1) de l'animation d'attaque le coup touche. Doit être plus petit que Seuil Fin Combo, sinon le coup n'est jamais donné")]
+    [SerializeField, Range(0f, 1f)] private float seuilImpact = 0.3f;
+
     private InputActionMap joueur;
     private InputAction attaquerAction;
     private InputAction pencherAction;
+
+    [SerializeField] private Personnage personnage;
 
     private bool sautPrecedent;
     private bool auSolPrecedent;
 
     private int comboActuel;
     private bool clicEnAttente;
+
+    private int dernierComboFrappe;
 
     private bool attaqueCommencee;
     private float minuteurSecurite;
@@ -41,6 +48,9 @@ public class PersonnageAnimatorController : MonoBehaviour
         joueur = inputActionsMaison.FindActionMap("Joueur");
         attaquerAction = joueur.FindAction("Attaquer");
         pencherAction = joueur.FindAction("Pencher");
+
+        if (personnage == null)
+            personnage = GetComponent<Personnage>();
     }
 
     private void OnEnable()
@@ -55,6 +65,9 @@ public class PersonnageAnimatorController : MonoBehaviour
 
     void Update()
     {
+        if (Time.timeScale == 0f)
+            return;
+
         MettreAJourParametres();
         GererSaut();
         GererClic();
@@ -67,6 +80,7 @@ public class PersonnageAnimatorController : MonoBehaviour
 
         GererAttenteNouvelEtat(etat, enTransition);
         SurveillerCombo(dansAttaque, enTransition);
+        GererImpact(etat, enTransition);
         GererFinAttaque(etat, enTransition);
 
         if (pencherAction.IsPressed())
@@ -173,6 +187,33 @@ public class PersonnageAnimatorController : MonoBehaviour
         }
     }
 
+    private void GererImpact(AnimatorStateInfo etat, bool enTransition)
+    {
+        if (comboActuel == 0 || attenteNouvelEtat || enTransition || !etat.IsTag("Attaque"))
+        {
+            return;
+        }
+
+        if (dernierComboFrappe == comboActuel)
+        {
+            return;
+        }
+
+        float seuil = Mathf.Min(seuilImpact, seuilFinCombo);
+
+        if (etat.normalizedTime < seuil)
+        {
+            return;
+        }
+
+        dernierComboFrappe = comboActuel;
+
+        if (personnage != null)
+        {
+            personnage.Frapper();
+        }
+    }
+
     private void GererFinAttaque(AnimatorStateInfo etat, bool enTransition)
     {
         if (comboActuel == 0 || attenteNouvelEtat || enTransition || !etat.IsTag("Attaque"))
@@ -215,6 +256,13 @@ public class PersonnageAnimatorController : MonoBehaviour
         attenteNouvelEtat = false;
         minuteurChangement = 0f;
 
+        dernierComboFrappe = 0;
+
         animator.SetInteger("Combo", 0);
+    }
+
+    public void ChangerAnimator(Animator nouvelAnimator)
+    {
+        animator = nouvelAnimator;
     }
 }
