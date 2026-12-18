@@ -1,17 +1,15 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class Personnage : MonoBehaviour
 {
     [SerializeField] private int degats;
     [SerializeField] private int pvMax = 100;
-    [SerializeField] private PersonnageAnimatorController controllerAnim;
-    [SerializeField] private MiniPorteAnimatorController controllerAnimMiniPorte;
-    [SerializeField] private GrandePorteAnimatorController controllerAnimGrandePorte;
 
     [SerializeField] private ControllerInterface controllerInterface;
     [SerializeField] private Boss boss;
-
-    [SerializeField] private GameObject barreBoss;
 
     private MachineEtatsJoueur machineEtats;
     private StarterAssets.ThirdPersonController controleur;
@@ -23,21 +21,40 @@ public class Personnage : MonoBehaviour
 
     [SerializeField] private PersonnageData personnageSansCasque;
     [SerializeField] private PersonnageData personnageAvecCasque;
+    [SerializeField] private EpeeData epeeActuelle;
 
-    [SerializeField] private GameObject modeleActuelDansScene;
+    [SerializeField] private EpeeData epeeStage2;
+    [SerializeField] private EpeeData epeeDev;
+
+    [SerializeField] private EpeeData epeeNormale;
+
+    [SerializeField] private InputActionAsset inputActionsMaison;
+
+    private InputActionMap joueur;
+    private InputAction interagirAction;
+
+    private Transform pointAttacheEpee;
+    private GameObject modeleEpeeActuel;
 
     private int pv;
     private bool invulnerabilite;
 
     private bool EstMort => machineEtats != null && machineEtats.EtatActuel == EtatJoueur.Mort;
 
+    private PersonnageAnimatorController controllerAnim;
+    private GrandePorteAnimatorController controllerAnimGrandePorte;
+    private MiniPorteAnimatorController controllerAnimMiniPorte;
+
+    private GameObject modeleActuelDansScene;
+
     private CharacterController controllerPersonnage;
     private Vector3 positionDepart;
     private Quaternion rotationDepart;
 
-    private GameObject modeleInstancie;
-
     private bool possedeArmure;
+
+    private Dictionary<string, string> tipsParTag;
+    private Dictionary<string, (Action action, string message)> coffresParTag;
 
     void Start()
     {
@@ -49,9 +66,6 @@ public class Personnage : MonoBehaviour
 
         if (boss == null)
             boss = FindFirstObjectByType<Boss>();
-
-        if (barreBoss != null)
-            barreBoss.SetActive(false);
 
         machineEtats = GetComponent<MachineEtatsJoueur>();
         if (machineEtats == null)
@@ -70,8 +84,31 @@ public class Personnage : MonoBehaviour
 
         pv = personnageSansCasque.pointsDeVie;
         ChangerModele(personnageSansCasque);
+        ChangerEpee(epeeNormale);
 
         controllerInterface.ChangerRemplissageJoueur((float)pv / pvMax);
+    }
+
+    private void Awake()
+    {
+        joueur = inputActionsMaison.FindActionMap("Joueur");
+        interagirAction = joueur.FindAction("Interagir");
+
+        tipsParTag = new Dictionary<string, string>
+        {
+            { "tipBouger",    "Appuyez sur wasd pour bouger" },
+            { "Attaque",      "Cliquez pour attaquer" },
+            { "tipSaut",      "Appuyez sur espace pour sauter" },
+            { "tipAccroupir", "Appuyez sur control gauche pour s'accroupir" },
+            { "tipMaison",    "Vous devriez peut être aller voir la maison"}
+        };
+
+        coffresParTag = new Dictionary<string, (Action, string)>
+        {
+            { "CoffreArmure",      (RecupererCasque, "Vous Avez obtenu une armure") },
+            { "CoffreEpeeStage2",  (AmeliorerEpee,   "Vous avez trouvé une nouvelle épée") },
+            { "CoffreEpeeDev",     (ActiverEpeeDev,  "Vous avez trouvé l'épée du développeur !") }
+        };
     }
 
     private void OnDestroy()
@@ -80,11 +117,19 @@ public class Personnage : MonoBehaviour
             machineEtats.EtatChange -= SurChangementEtat;
     }
 
-    // Update is called once per frame
+    private void OnEnable()
+    {
+        joueur.Enable();
+    }
+
+    private void OnDisable()
+    {
+        joueur.Disable();
+    }
+
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.K))
-            RecupererCasque();
+
     }
 
     public void RecevoirDegats(int degatsRecus)
@@ -133,30 +178,23 @@ public class Personnage : MonoBehaviour
         if (controleur != null)
             controleur.enabled = false;
 
-        // Le curseur doit être visible pour pouvoir cliquer sur le bouton
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
 
-        // DÉBUT : l'écran de mort cache aussi la barre du joueur (géré dans ControllerInterface)
         controllerInterface.AfficherEcranMort();
-        // FIN : l'écran de mort cache aussi la barre du joueur (géré dans ControllerInterface)
 
-        // Met tout le jeu en pause
         Time.timeScale = 0f;
         AudioListener.pause = true;
     }
 
-    // Méthode publique appelée par le bouton Réapparaître (OnClick)
     public void Reapparaitre()
     {
-        // Le bouton ne fait rien si le joueur n'est pas mort
         if (!EstMort)
             return;
 
         Vector3 position = pointRespawn != null ? pointRespawn.position : positionDepart;
         Quaternion rotation = pointRespawn != null ? pointRespawn.rotation : rotationDepart;
 
-        // Le CharacterController doit être désactivé pour pouvoir téléporter le joueur
         controllerPersonnage.enabled = false;
         transform.SetPositionAndRotation(position, rotation);
         controllerPersonnage.enabled = true;
@@ -165,24 +203,18 @@ public class Personnage : MonoBehaviour
         controllerInterface.ChangerRemplissageJoueur((float)pv / pvMax);
 
         if (machineEtats != null)
-            machineEtats.MettreAJour(pv, pvMax);
+            machineEtats.MettreAJour(pv, pvMax / 2);
 
         controllerInterface.CacherEcranMort();
 
-        // Le jeu repart
         Time.timeScale = 1f;
         AudioListener.pause = false;
 
-        // La barre du boss est cachée, elle reviendra en entrant dans la Zone Boss
-        if (barreBoss != null)
-            barreBoss.SetActive(false);
+        controllerInterface.AfficherBarreBoss(false);
 
-        // DÉBUT : le boss retrouve toute sa vie
         if (boss != null)
             boss.Reinitialiser();
-        // FIN : le boss retrouve toute sa vie
 
-        // Le curseur est de nouveau verrouillé pour jouer
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
 
@@ -204,74 +236,70 @@ public class Personnage : MonoBehaviour
 
         if (assezProche && devant)
         {
-            boss.RecevoirDegats(degats);
+            boss.RecevoirDegats(epeeActuelle.degats);
         }
     }
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("MiniPorte"))
+        if (GererPorte(other, true) || coffresParTag.ContainsKey(other.tag))
         {
-            controllerAnimMiniPorte = other.GetComponentInParent<MiniPorteAnimatorController>();
-            controllerAnimMiniPorte.joueurProche = true;
             controllerInterface.ChangerTipsTexte("Appuyez sur e pour interagir");
         }
-
-        else if (other.CompareTag("GrandePorte"))
-        {
-            controllerAnimGrandePorte = other.GetComponentInParent<GrandePorteAnimatorController>();
-            controllerAnimGrandePorte.joueurProche = true;
-            controllerInterface.ChangerTipsTexte("Appuyez sur e pour interagir");
-        }
-
         else if (other.CompareTag("Zone Boss"))
         {
-            if (barreBoss != null)
-                barreBoss.SetActive(true);
+            controllerInterface.AfficherBarreBoss(true);
         }
     }
 
     private void OnTriggerStay(Collider other)
     {
-        if (other.CompareTag("tipBouger"))
+        if (tipsParTag.TryGetValue(other.tag, out string tip))
         {
-            controllerInterface.ChangerTipsTexte("Appuyez sur wasd pour bouger");
+            controllerInterface.ChangerTipsTexte(tip);
         }
-
-        else if (other.CompareTag("Attaque"))
+        else if (coffresParTag.TryGetValue(other.tag, out var coffre) && interagirAction.WasPressedThisFrame())
         {
-            controllerInterface.ChangerTipsTexte("Cliquez pour attaquer");
-        }
-
-        else if (other.CompareTag("tipSaut"))
-        {
-            controllerInterface.ChangerTipsTexte("Appuyez sur espace pour sauter");
-        }
-
-        else if (other.CompareTag("tipAccroupir"))
-        {
-            controllerInterface.ChangerTipsTexte("Appuyez sur control gauche pour s'accroupir");
+            coffre.action();
+            controllerInterface.ChangerTipsTexte(coffre.message);
         }
     }
 
     private void OnTriggerExit(Collider other)
     {
+        if (GererPorte(other, false)
+            || tipsParTag.ContainsKey(other.tag)
+            || coffresParTag.ContainsKey(other.tag))
+        {
+            controllerInterface.ResetTipsTexte();
+        }
+    }
+
+    private bool GererPorte(Collider other, bool proche)
+    {
         if (other.CompareTag("MiniPorte"))
         {
+            if (proche)
+                controllerAnimMiniPorte = other.GetComponentInParent<MiniPorteAnimatorController>();
+
             if (controllerAnimMiniPorte != null)
-                controllerAnimMiniPorte.joueurProche = false;
-            controllerInterface.ResetTipsTexte();
+                controllerAnimMiniPorte.joueurProche = proche;
+
+            return true;
         }
-        else if (other.CompareTag("GrandePorte"))
+
+        if (other.CompareTag("GrandePorte"))
         {
+            if (proche)
+                controllerAnimGrandePorte = other.GetComponentInParent<GrandePorteAnimatorController>();
+
             if (controllerAnimGrandePorte != null)
-                controllerAnimGrandePorte.joueurProche = false;
-            controllerInterface.ResetTipsTexte();
+                controllerAnimGrandePorte.joueurProche = proche;
+
+            return true;
         }
-        else if (other.CompareTag("tipSaut") || other.CompareTag("tipAccroupir") || other.CompareTag("tipBouger") || other.CompareTag("Attaque"))
-        {
-            controllerInterface.ResetTipsTexte();
-        }
+
+        return false;
     }
 
     private void ChangerModele(PersonnageData donnees)
@@ -299,6 +327,22 @@ public class Personnage : MonoBehaviour
 
         controllerAnim.ChangerAnimator(nouvelAnimator);
 
+        pointAttacheEpee = null;
+
+        foreach (Transform enfant in nouveauModele.GetComponentsInChildren<Transform>(true))
+        {
+            if (enfant.name == "sword")
+            {
+                pointAttacheEpee = enfant;
+                break;
+            }
+        }
+
+        if (pointAttacheEpee == null)
+            Debug.LogError("Impossible de trouver sword dans le modèle.");
+
+        ChangerEpee(epeeActuelle);
+
         if (modeleActuelDansScene != null)
             Destroy(modeleActuelDansScene);
 
@@ -320,5 +364,33 @@ public class Personnage : MonoBehaviour
             machineEtats.MettreAJour(pv, pvMax);
     }
 
-    //TODO faire une coroutine pour l'esquive
+    private void ChangerEpee(EpeeData donnees)
+    {
+        if (donnees == null || donnees.modele == null)
+        {
+            Debug.LogError("Les données ou le modèle de l'épée sont manquants.");
+            return;
+        }
+
+        if (modeleEpeeActuel != null)
+            Destroy(modeleEpeeActuel);
+
+        modeleEpeeActuel = Instantiate(donnees.modele, pointAttacheEpee);
+
+        modeleEpeeActuel.transform.localPosition = Vector3.zero;
+        modeleEpeeActuel.transform.localRotation = Quaternion.identity;
+        modeleEpeeActuel.transform.localScale = Vector3.one;
+    }
+
+    public void AmeliorerEpee()
+    {
+        epeeActuelle = epeeStage2;
+        ChangerEpee(epeeActuelle);
+    }
+
+    public void ActiverEpeeDev()
+    {
+        ChangerEpee(epeeDev);
+        epeeActuelle = epeeDev;
+    }
 }

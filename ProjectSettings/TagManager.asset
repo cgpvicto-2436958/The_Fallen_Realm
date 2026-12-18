@@ -15,6 +15,11 @@ TagManager:
   - Barre de boss
   - Attaque
   - Zone Boss
+  - Coffre
+  - CoffreArmure
+  - CoffreEpeeStage2
+  - CoffreEpeeDev
+  - tipMaison
   layers:
   - Default
   - TransparentFX

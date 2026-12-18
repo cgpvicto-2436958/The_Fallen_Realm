@@ -6,6 +6,7 @@ public class ControllerInterface : MonoBehaviour
 {
     [SerializeField] private TextMeshProUGUI tipsTexte;
     [SerializeField] private TextMeshProUGUI nomBoss;
+    [SerializeField] private TextMeshProUGUI bossBattuTexte;
     [SerializeField] private Image remplissageJoueur;
     [SerializeField] private Image remplissageBoss;
 
@@ -14,6 +15,8 @@ public class ControllerInterface : MonoBehaviour
     [SerializeField] private GameObject barreJoueur;
 
     [SerializeField] private GameObject menuPause;
+    [SerializeField] private GameObject barreBoss;
+    [SerializeField] private GameObject sourceAudio;
 
     void Start()
     {
@@ -22,11 +25,19 @@ public class ControllerInterface : MonoBehaviour
 
         if (menuPause != null)
             menuPause.SetActive(false);
+
+        if (barreBoss != null)
+            barreBoss.SetActive(false);
     }
 
     void Update()
     {
 
+    }
+
+    public void ChangerBossBattu(string texte)
+    {
+        bossBattuTexte.text = texte;
     }
 
     public void ChangerTipsTexte(string texte)
@@ -88,4 +99,19 @@ public class ControllerInterface : MonoBehaviour
         if (menuPause != null)
             menuPause.SetActive(false);
     }
+
+    public void AfficherBarreBoss(bool valeur)
+    {
+        if (barreBoss.activeInHierarchy == valeur)
+            return;
+
+        barreBoss.SetActive(valeur);
+    }
+
+    public void ActiverSon()
+    {
+        if(sourceAudio != null)
+            sourceAudio.SetActive(!sourceAudio.activeInHierarchy);
+    }
+
 }

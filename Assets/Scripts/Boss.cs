@@ -117,7 +117,11 @@ public class Boss : MonoBehaviour
 
             ArreterAttaque();
             ChangerEtat(true, false, false);
-            Debug.Log("Le boss est mort");
+            controllerInterface.ChangerBossBattu("ENNEMI ABATTU");
+            controllerInterface.ChangerTipsTexte("Merci d'avoir joué à la béta de The Fallen Realm");
+            controllerInterface.ResetNomBoss();
+            controllerInterface.AfficherBarreBoss(false);
+            gameObject.SetActive(false);
         }
 
         if (controllerInterface != null)
