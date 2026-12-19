@@ -4076,6 +4076,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: coffre Ouvert
       objectReference: {fileID: 0}
+    - target: {fileID: 3219875832151103923, guid: 94c2042e4b7439049bcd2d29443f00f2, type: 3}
+      propertyPath: m_TagString
+      value: CoffreEpeeDev
+      objectReference: {fileID: 0}
     - target: {fileID: 4637122342196787111, guid: 94c2042e4b7439049bcd2d29443f00f2, type: 3}
       propertyPath: m_LocalPosition.x
       value: -3.3628235
@@ -6509,7 +6513,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 180, y: 65}
-  m_SizeDelta: {x: 182.27, y: 20.95}
+  m_SizeDelta: {x: 226.02, y: 20.95}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1901126489
 MonoBehaviour:
